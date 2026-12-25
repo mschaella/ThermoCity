@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="A reproducible computational experiment for equitable urban tree placement.">
+    <title>ThermoCity — Urban cooling lab</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="shell">
+        <aside><a class="brand" href="#"><span class="logo">✳</span><span>Thermo<span>City</span><small>URBAN COOLING
+                        LAB</small></span></a>
+            <nav><button class="nav active" data-tab="lab"><span>◫</span> Simulation lab</button><button class="nav"
+                    data-tab="experiments"><span>▤</span> Experiments</button><button class="nav"
+                    data-tab="method"><span>∑</span> Scientific method</button><button class="nav"
+                    data-tab="submit"><span>↗</span> About ThermoCity</button></nav>
+            <div class="side-bottom"><span class="dot"></span> Research prototype<br><small>Transparent · Reproducible</small></div>
+        </aside>
+        <main>
+            <header>
+                <div>
+                    <div class="eyebrow">COMPUTATIONAL SCIENCE CHALLENGE 2026</div>
+                    <h1 id="page-title">Urban Cooling &amp; Tree Placement Optimization</h1>
+                    <p id="page-desc">Find where limited trees can reduce the most modeled heat exposure.</p>
+                </div><span class="pill"><span class="dot"></span> Synthetic city · not field data</span>
+            </header>
+            <section id="lab" class="page">
+                <div class="notice">Research prototype: temperature, population, and planting eligibility are generated
+                    assumptions, not measurements of Antipolo or a real city.</div>
+                <div class="metrics" id="metrics"></div>
+                <div class="lab-grid">
+                    <section class="panel control">
+                        <div class="section-heading">
+                            <h2>Scenario controls</h2><button id="reset" class="text-button">Reset</button>
+                        </div><label>Tree budget <strong id="budget-val"></strong><input id="budget" type="range"
+                                min="0" max="45" step="1"></label><label>Heat scenario <strong
+                                id="heat-val"></strong><input id="heat" type="range" min="0" max="4"
+                                step=".5"></label><label>Cooling strength <strong id="cooling-val"></strong><input
+                                id="cooling" type="range" min=".3" max="2" step=".1"></label><label>Cooling scale (σ)
+                            <strong id="radius-val"></strong><input id="radius" type="range" min=".8" max="2.5"
+                                step=".05"></label><label>Exposure threshold <strong id="threshold-val"></strong><input
+                                id="threshold" type="range" min="31" max="38" step=".5"></label><label>Equity priority
+                            <strong id="equity-val"></strong><input id="equity" type="range" min="0" max="3"
+                                step=".25"></label><label>Scenario seed<input id="seed" type="number" min="1"
+                                max="999999" step="1"></label><button class="primary" id="run">Run
+                            optimization</button><small>All methods use identical planting constraints and a fixed
+                            number of tree sites.</small>
+                        <div id="runstatus" role="status" class="muted"></div>
+                    </section>
+                    <section class="panel map-panel">
+                        <div class="section-heading">
+                            <div>
+                                <h2>Heat distribution</h2>
+                                <p>Same color scale before and after tree placement</p>
+                            </div><select id="strategy" aria-label="Planting strategy">
+                                <option value="opt">Optimized</option>
+                                <option value="uni">Uniform spacing</option>
+                                <option value="random">Random trial</option>
+                            </select>
+                        </div>
+                        <div class="maps">
+                            <div>
+                                <div class="map-label">Before planting</div><canvas id="before" width="600" height="450"
+                                    aria-label="Synthetic baseline heat distribution"></canvas>
+                            </div>
+                            <div>
+                                <div class="map-label">After planting</div><canvas id="after" width="600" height="450"
+                                    aria-label="Synthetic heat after selected strategy"></canvas>
+                            </div>
+                        </div>
+                        <div class="legend"><span id="temp-min">29°C</span>
+                            <div class="gradient"></div><span id="temp-max">43°C</span><span class="tree-key">●</span>
+                            New tree site
+                        </div>
+                        <div class="mapinfo" id="mapinfo">Hover or tap a grid cell to inspect modeled local conditions.
+                            Dark lines mark synthetic streets.</div>
+                        <div class="mini-row" id="mapstats"></div>
+                    </section>
+                </div>
+                <div class="panel compare">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Planting Strategy Comparison</h2>
+                            <p>Reduction in modeled equity-weighted exposure · higher is better</p>
+                        </div><button class="outline" id="csv">Export cell data CSV</button>
+                    </div>
+                    <div id="comparison"></div>
+                    <p class="muted" id="comparison-note"></p>
+                </div>
+            </section>
+            <section id="experiments" class="page hidden">
+                <div class="panel">
+                    <h2>Reproducible benchmark</h2>
+                    <p>All experiments share the same synthetic city, tree budget, cooling function and eligibility
+                        mask. Random placement uses 40 deterministic seeds.</p>
+                    <div class="metrics" id="experiment-metrics"></div>
+                    <div id="exp-table"></div>
+                    <div id="hist"></div>
+                </div>
+                <div class="panel">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Sensitivity analysis</h2>
+                            <p>Re-optimize at different cooling strengths using the same scenario.</p>
+                        </div><button class="primary" id="sensitivity">Run sensitivity analysis</button>
+                    </div>
+                    <div id="sensitivity-out" class="muted">Run to see how assumed cooling strength affects modeled
+                        benefits.</div>
+                </div>
+                <div class="panel">
+                    <h2>Model checks</h2>
+                    <div id="checks"></div><button class="outline" id="json">Export reproducible experiment
+                        JSON</button>
+                </div>
+            </section>
+            <section id="method" class="page hidden">
+                <div class="panel prose">
+                    <h2>Research question</h2>
+                    <p>Under a fixed tree budget, how much can a transparent greedy placement algorithm reduce
+                        population-weighted modeled heat exposure relative to random and evenly spaced placements?</p>
+                    <h2>1. Synthetic urban environment</h2>
+                    <p>The city is a 24 × 18 grid (432 cells). A seeded generator creates an illustrative urban center,
+                        parks, street network, population counts, vulnerability scores and eligible planting sites. The
+                        grid has no assigned physical scale; spatial distances and cooling propagation are expressed in grid units. Population is a
+                        synthetic exposure proxy.</p>
+                    <div class="formula">Tᵢ = 31 + 7Iᵢ − 2.8Gᵢ + 2.4Hᵢ + εᵢ + ΔT</div>
+                    <p>I = impervious fraction, G = green fraction, H = hotspot intensity, ε = seeded noise, ΔT =
+                        scenario heat increment. All coefficients are illustrative assumptions in °C, not calibrated
+                        observations.</p>
+                    <h2>2. Distance-decaying cooling</h2>
+                    <div class="formula">Tᵢ(S) = Tᵢ − min(3°C, Σⱼ∈S A exp(−dᵢⱼ² / 2σ²))</div>
+                    <p>A is peak assumed cooling and σ is the Gaussian spatial scale parameter expressed in grid units; contributions beyond 3σ are set to zero.
+                        The 3°C cap prevents unrestricted additive cooling. This is a Gaussian proxy, not a fluid
+                        dynamics model, actual air-temperature forecast or heat index.</p>
+                    <h2>3. Optimization objective</h2>
+                    <div class="formula">minimize J(S) = Σᵢ Pᵢ(1 + αVᵢ) max(0, Tᵢ(S) − τ)</div>
+                    <p>P is synthetic population, V is vulnerability between 0 and 1, α is equity priority and τ is the
+                        user-selected modeled threshold. Minimize J subject to |S| = B, distinct eligible sites only.
+                        Weighted exposure is an equity-adjusted person-degree score; τ is not a medical safety threshold.</p>
+                    <h2>4. Greedy algorithm</h2>
+                    <ol>
+                        <li>Start with zero trees.</li>
+                        <li>Evaluate marginal decrease in J for each unused eligible site.</li>
+                        <li>Select the site with greatest decrease; update cooling and repeat until budget is used.</li>
+                    </ol>
+                    <p>The nonnegative capped cooling and excess-temperature objective yield diminishing marginal
+                        benefits. Greedy is interpretable, deterministic, and computationally tractable, but not an
+                        exact global optimum guarantee. Uniform uses farthest-point spacing; random uses seeded sampling
+                        without replacement.</p>
+                    <h2>5. Scientific limitations</h2>
+                    <ul>
+                        <li>No local temperature, pedestrian movement, canopy geometry, species, or microclimate
+                            observations were used.</li>
+                        <li>Cooling assumptions and vulnerability are illustrative; experiment results are conditional
+                            on these assumptions.</li>
+                        <li>Real implementation requires GIS data, site ownership, utilities, species selection,
+                            maintenance costs, field validation and stakeholder consultation.</li>
+                    </ul>
+                   
+                    <h2>Scientific Foundations and References</h2>
+
+<p>
+Estacio, I., Hadfi, R., Blanco, A., Ito, T., &amp; Babaan, J. (2022).
+Optimization of tree positioning to maximize walking in urban outdoor
+spaces: A modeling and simulation framework.
+<em>Sustainable Cities and Society, 86</em>, 104105.
+<a href="https://doi.org/10.1016/j.scs.2022.104105"
+target="_blank" rel="noopener noreferrer">
+https://doi.org/10.1016/j.scs.2022.104105</a>
+</p>
+
+<p><strong>Relevance to ThermoCity:</strong>
+Provides the scientific basis for exploring Gaussian-based spatial
+cooling and computational optimization of urban tree placement.</p>
+
+<p>
+Janků, Z., Belda, M., Bureš, M., Krč, P., Lehnert, M.,
+Resler, J., Řezníček, H., Krayenhoff, E. S., Krüger, E.,
+&amp; Geletič, J. (2024).
+Towards climate-responsible tree positioning: Detailed effects of
+trees on heat exposure in complex urban environments.
+<em>Urban Forestry &amp; Urban Greening, 101</em>, 128500.
+<a href="https://doi.org/10.1016/j.ufug.2024.128500"
+target="_blank" rel="noopener noreferrer">
+https://doi.org/10.1016/j.ufug.2024.128500</a>
+</p>
+
+<p><strong>Relevance to ThermoCity:</strong>
+Establishes the importance of strategic tree positioning and
+surrounding urban structures in mitigating pedestrian heat exposure.</p>
+
+<p><strong>Model distinction:</strong>
+ThermoCity draws conceptual inspiration from these studies but uses
+a simplified Gaussian cooling proxy, synthetic environmental data,
+and a greedy optimization algorithm. Its numerical parameters are
+illustrative and have not been calibrated using either study.</p>
+                </div>
+            </section>
+            <section id="submit" class="page hidden">
+                <div class="panel prose">
+                    <h2>ThermoCity</h2>
+                    <p><strong>Every tree counts. Every degree matters.</strong></p>
+                    <p>
+    ThermoCity is a computational decision-support prototype
+    designed to optimize urban tree placement under limited
+    planting resources. It integrates population-weighted heat
+    exposure modeling, equity-based prioritization, greedy
+    optimization, and reproducible computational experiments
+    to explore sustainable urban cooling strategies.
+</p>
+                   <h2>AI Assistance Disclosure</h2>
+
+<p>
+    ChatGPT was used to generate the initial software prototype
+    and assist in conceptual development, mathematical modeling,
+    interface design, and documentation. The participant
+    contributed to project direction, local deployment,
+    interface customization, content refinement, and competition
+    preparation.
+</p>
+
+<p>
+    The participant is responsible for scientific methodology
+    review, application testing, computational results verification,
+    project demonstration, and final submission documentation.
+</p><a id="source-download" class="primary download" href="ThermoCity_Source.zip"
+                        download>Download GitHub-ready source & submission guide</a>
+                    <p class="muted" id="source-note" hidden>Source code, scientific references, and reproducible computational experiments are included in the project files.
+                    </p>
+<h2>Project Entrant</h2>
+<p><strong>Cheska Mikaella Supangan</strong></p>
+<p>Independent First-Year College Student &amp; Young Researcher</p>
+<p>Philippines</p>
+
+<h2>Technologies &amp; Scientific Methods</h2>
+<ul>
+    <li>HTML5, CSS3, and JavaScript</li>
+    <li>Computational Mathematical Modeling</li>
+    <li>Gaussian Cooling Model</li>
+    <li>Greedy Optimization Algorithm</li>
+    <li>Statistical Simulation and Sensitivity Analysis</li>
+</ul>
+
+<h2>Research Limitations</h2>
+
+<p>
+    ThermoCity utilizes synthetic environmental and population
+    data. Its findings represent computational estimates
+    and have not yet been validated against real-world urban
+    conditions.
+</p>
+
+<h2>Future Development</h2>
+<p>Future development will focus on integrating real-world
+geospatial data, calibrating the mathematical model,
+and exploring practical applications for sustainable
+urban planning.</p>                </div>
+            </section>
+            <footer>ThermoCity · Computational science research prototype · All results are simulated.</footer>
+        </main>
+    </div>
+    <script type="module" src="app.mjs"></script>
+</body>
+
+</html>
