@@ -134,6 +134,12 @@ temperature reductions in an actual city.
 
 The application requires no paid APIs or external datasets.
 
+## Live Application
+
+Access ThermoCity at https://mschaella.github.io/ThermoCity/
+
+No installation is required. All computational experiments run directly in the browser.
+
 ## Running ThermoCity Locally
 
 ### Option 1: Visual Studio Code
